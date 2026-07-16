@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cup of Coffee × IBI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body[data-skin="ibi"]{
+  --ink:#0B2036; --ink-soft:#33506E;
+  --paper:#F4F1E9; --card:#FFFFFF;
+  --accent:#1A56DB; --accent-deep:#0F3BA8; --accent-lite:#6E96F2;
+  --growth:#0E7C5B; --loss:#A14F3C; --gold:#C9A24B;
+  --rest:#B9C3CE; --bezel:#0B1622;
+}
+body[data-skin="agora"]{
+  --ink:#2B1E16; --ink-soft:#6B5443;
+  --paper:#F4EADB; --card:#FFFBF4;
+  --accent:#E8703A; --accent-deep:#B94A1B; --accent-lite:#F2A379;
+  --growth:#7A8450; --loss:#B4552D; --gold:#C9A24B;
+  --rest:#D8CBB8; --bezel:#1E140D;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:'Heebo',system-ui,-apple-system,'Segoe UI',sans-serif;
+  background:
+    radial-gradient(1200px 700px at 80% -10%, color-mix(in srgb,var(--accent) 7%,transparent), transparent 60%),
+    radial-gradient(900px 600px at 10% 110%, color-mix(in srgb,var(--gold) 9%,transparent), transparent 60%),
+    var(--paper);
+  color:var(--ink);
+  display:flex;flex-direction:column;align-items:center;transition:background .4s;
+}
+.num{font-family:'Space Grotesk','Heebo',sans-serif;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:10px}
+
+.topbar{width:100%;max-width:1100px;padding:14px 20px 8px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+.lockup{display:flex;align-items:baseline;gap:8px}
+.lockup .cc{font-weight:900;font-size:21px}
+.lockup .x{color:var(--ink-soft);font-size:14px}
+.lockup .ibi{font-family:'Space Grotesk';font-weight:700;font-size:19px;letter-spacing:.04em;background:var(--ink);color:var(--paper);padding:1px 8px 2px;border-radius:6px}
+.skinrow{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-soft);margin-inline-start:auto}
+.skinrow button{font-size:12px;font-weight:700;padding:5px 10px;border-radius:8px;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent)}
+.skinrow button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+
+.stage{flex:1;display:flex;align-items:center;justify-content:center;padding:8px 16px 26px;width:100%}
+.phone{width:392px;height:min(788px,calc(100vh - 128px));min-height:640px;
+  background:var(--card);border-radius:46px;border:9px solid var(--bezel);
+  box-shadow:0 30px 70px -20px rgba(11,32,54,.45),0 4px 16px rgba(11,32,54,.18);
+  position:relative;overflow:hidden;transition:background .4s}
+.statusbar{position:absolute;top:0;left:0;right:0;height:38px;z-index:30;display:flex;justify-content:space-between;align-items:center;padding:0 26px;font-size:12.5px;font-weight:600;pointer-events:none}
+.notch{position:absolute;top:9px;left:50%;transform:translateX(-50%);width:110px;height:22px;border-radius:12px;background:var(--bezel)}
+
+/* every screen: consistent top-anchored flimport, internal scroll if needed */
+.screen{position:absolute;inset:0;padding:52px 26px 30px;overflow-y:auto;
+  opacity:0;transform:translateX(-16px);pointer-events:none;transition:opacity .3s ease-out,transform .3s ease-out;
+  display:flex;flex-direction:column;background:var(--card)}
+.screen.active{opacity:1;transform:none;pointer-events:auto;z-index:5}
+.screen.leaving{opacity:0;transform:translateX(16px);z-index:4}
+.phone[data-chrome="on"] .screen{padding-bottom:74px}
+h1{font-size:26px;font-weight:900;line-height:1.24}
+.kicker{font-size:13px;font-weight:800;color:var(--ink-soft)}
+
+.tabbar{position:absolute;bottom:0;left:0;right:0;height:64px;z-index:20;display:flex;
+  background:color-mix(in srgb,var(--card) 90%,var(--paper));border-top:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}
+.tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--ink-soft);padding-top:9px}
+.tabbar button.on{color:var(--accent);font-weight:700}
+.tabbar svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.phone[data-chrome="off"] .tabbar{display:none}
+
+/* ============ ONBOARDING ============ */
+#scr-onboard{padding:0;background:var(--card)}
+.obtop{position:absolute;top:52px;inset-inline:26px;display:flex;align-items:center;gap:12px;min-height:34px;z-index:6}
+#obBack{width:34px;height:34px;border-radius:50%;display:none;align-items:center;justify-content:center;color:var(--ink-soft);flex-shrink:0}
+#obBack.show{display:flex}
+.pbar{flex:1;height:6px;border-radius:99px;background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden}
+.pbar i{display:block;height:100%;width:16%;background:var(--accent);border-radius:99px;transition:width .4s cubic-bezier(.33,1,.68,1)}
+.ostep{position:absolute;inset:98px 26px 26px;display:flex;flex-direction:column;justify-content:center;
+  opacity:0;transform:translateX(-20px);pointer-events:none;transition:opacity .32s,transform .32s;overflow-y:auto}
+.ostep.on{opacity:1;transform:none;pointer-events:auto}
+.ostep.left{opacity:0;transform:translateX(20px)}
+/* the content block that should sit centered, with the CTA pinned to the bottom */
+.ostep > .top,.ostep > .eyebrow,.ostep > h1,.ostep > .say,.ostep > .agegrid,.ostep > .goalcards,.ostep > .amtopts,.ostep > .guesswrap,.ostep > .revealkick,.ostep > .revealbig,.ostep > .revealvs,.ostep > .bigcup{flex:0 0 auto}
+.eyebrow{font-size:13px;font-weight:800;color:var(--accent);margin-bottom:8px}
+.ostep h1{margin-bottom:8px}
+.ostep .say{font-size:15px;color:var(--ink-soft);line-height:1.55}
+
+/* welcome */
+#os0{align-items:center;text-align:center;justify-content:center}
+.bigcup{font-size:96px;line-height:1;margin-bottom:22px;animation:coinfloat 4s ease-in-out infinite}
+@keyframes coinfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+
+/* guess screen (step 3) */
+#os3{align-items:stretch}
+.guesswrap{display:flex;flex-direction:column;align-items:center;width:100%}
+.guessbig{font-family:'Space Grotesk';font-size:60px;font-weight:700;line-height:1;direction:ltr;color:var(--accent)}
+.guesslbl{font-size:14px;color:var(--ink-soft);margin-top:8px}
+.slider{width:100%;margin:32px 0 6px;-webkit-appearance:none;appearance:none;height:8px;border-radius:99px;background:color-mix(in srgb,var(--ink) 14%,transparent);outline:none}
+.slider::-webkit-slider-thumb{-webkit-appearance:none;width:32px;height:32px;border-radius:50%;background:var(--accent);cursor:pointer;box-shadow:0 4px 12px -3px color-mix(in srgb,var(--accent) 70%,transparent);border:3px solid var(--card)}
+.slider::-moz-range-thumb{width:32px;height:32px;border-radius:50%;background:var(--accent);cursor:pointer;border:3px solid var(--card)}
+.ticks{display:flex;justify-content:space-between;width:100%;font-size:12px;color:var(--ink-soft)}
+
+/* reveal — the payoff (step 4) */
+#os4{align-items:center;text-align:center;justify-content:center}
+.revealkick{font-size:15px;color:var(--ink-soft);line-height:1.5;margin-bottom:18px}
+.revealbig{font-family:'Space Grotesk';font-size:56px;font-weight:700;color:var(--growth);line-height:1;opacity:0;transform:scale(.7)}
+#os4.on .revealbig{animation:revealpop .7s cubic-bezier(.34,1.56,.64,1) .2s forwards}
+@keyframes revealpop{to{opacity:1;transform:scale(1)}}
+.revealvs{font-size:14px;color:var(--ink-soft);margin-top:16px;opacity:0}
+#os4.on .revealvs{animation:fadein .5s .8s forwards}
+@keyframes fadein{to{opacity:1}}
+.revealvs b{color:var(--ink)}
+
+/* age (step 1) + dream (step 2) */
+#os1{align-items:center;text-align:center;justify-content:center}
+#os1 .top,#os2 .top,#os5 .top{padding-top:4px}
+.agegrid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin-top:26px}
+.agegrid button{padding:22px 0;border-radius:20px;font-size:23px;font-weight:800;border:2px solid color-mix(in srgb,var(--ink) 12%,transparent);transition:all .16s}
+.agegrid button:active{transform:scale(.95)}
+.agegrid button.on{background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:0 10px 24px -10px color-mix(in srgb,var(--accent) 70%,transparent)}
+
+/* goal cards — big text only */
+.goalcards{display:flex;flex-direction:column;gap:12px;margin-top:26px}
+.goalcard{display:flex;align-items:center;gap:15px;padding:20px 18px;border-radius:18px;border:2px solid color-mix(in srgb,var(--ink) 12%,transparent);background:var(--card);text-align:start;transition:all .16s}
+.goalcard:active{transform:scale(.98)}
+.goalcard.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,transparent);box-shadow:0 10px 26px -12px color-mix(in srgb,var(--accent) 60%,transparent)}
+.goalcard .emo{width:50px;height:50px;border-radius:14px;background:var(--paper);display:grid;place-items:center;font-size:27px;flex-shrink:0}
+.goalcard.on .emo{background:var(--accent)}
+.goalcard .gt{font-size:18px;font-weight:800}
+
+/* amount options — structured presets */
+.amtopts{display:flex;flex-direction:column;gap:12px;margin-top:26px}
+.amtopt{display:flex;align-items:center;gap:15px;padding:18px;border-radius:18px;border:2px solid color-mix(in srgb,var(--ink) 12%,transparent);text-align:start;transition:all .16s}
+.amtopt:active{transform:scale(.98)}
+.amtopt.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,transparent);box-shadow:0 10px 26px -12px color-mix(in srgb,var(--accent) 60%,transparent)}
+.amtopt .emo{width:50px;height:50px;border-radius:14px;background:var(--paper);display:grid;place-items:center;font-size:26px;flex-shrink:0}
+.amtopt.on .emo{background:var(--accent)}
+.amtopt .av{font-family:'Space Grotesk';font-size:22px;font-weight:700;direction:ltr}
+.amtopt .an{font-size:13px;color:var(--ink-soft)}
+
+.obfoot{position:absolute;inset-inline:0;bottom:0;padding-top:16px}
+.ostep{padding-bottom:80px}
+.cta{display:block;width:100%;padding:17px;border-radius:18px;background:var(--accent);color:#fff;font-size:17px;font-weight:800;text-align:center;transition:all .2s;box-shadow:0 12px 26px -10px color-mix(in srgb,var(--accent) 70%,transparent)}
+.cta:active{transform:scale(.98)}
+.cta[disabled]{opacity:.32;pointer-events:none;box-shadow:none}
+
+/* ============ HOME ============ */
+#scr-home{align-items:center;text-align:center}
+.hstreak{display:flex;align-items:center;gap:10px;margin-top:4px}
+.hstreak .lbl{font-size:13px;font-weight:700}
+.dots{display:flex;gap:7px}
+.dot{width:15px;height:15px;border-radius:50%;border:2px solid var(--growth);position:relative}
+.dot.done{background:var(--growth)}
+.dot.done::after{content:"";position:absolute;inset:3px 4px;border-bottom:2px solid var(--card);border-left:2px solid var(--card);transform:rotate(-45deg) translateY(-1px)}
+.dot.rest{border-style:dashed;border-color:var(--rest)}
+.dot.today{border-color:var(--accent);animation:dotpulse 2s infinite}
+@keyframes dotpulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 45%,transparent)}50%{box-shadow:0 0 0 5px transparent}}
+.ambient{margin-top:34px}
+.ambient .hv{font-size:27px;font-weight:800}
+.ambient .line{font-size:15px;color:var(--ink-soft)}
+.presets{display:flex;gap:8px;margin:auto 0 22px}
+.chip{font-size:13px;padding:6px 13px;border-radius:999px;border:1px solid color-mix(in srgb,var(--ink) 20%,transparent);color:var(--ink-soft)}
+.presets .chip.on{background:color-mix(in srgb,var(--accent) 14%,transparent);border-color:var(--accent);color:var(--accent-deep);font-weight:800}
+.tapwrap{position:relative;margin-bottom:20px}
+.tapwrap::before{content:"";position:absolute;inset:-16px;border-radius:50%;border:2px solid var(--accent);opacity:.3;animation:halo 3.6s ease-in-out infinite;pointer-events:none}
+.tapwrap::after{content:"";position:absolute;inset:-30px;border-radius:50%;border:1px solid var(--accent);opacity:.12;animation:halo 3.6s .5s ease-in-out infinite;pointer-events:none}
+@keyframes halo{0%,100%{transform:scale(1);opacity:.3}50%{transform:scale(1.045);opacity:.1}}
+.tapwrap.done::before,.tapwrap.done::after{display:none}
+#tapbtn{width:190px;height:190px;border-radius:50%;position:relative;overflow:hidden;display:grid;place-items:center;color:#fff;
+  background:radial-gradient(circle at 32% 26%, color-mix(in srgb,var(--accent-lite) 90%,#fff) 0%, var(--accent) 45%, var(--accent-deep) 100%);
+  box-shadow:0 24px 48px -14px color-mix(in srgb,var(--accent) 60%,transparent),0 6px 14px rgba(0,0,0,.18),inset 0 3px 10px rgba(255,255,255,.5),inset 0 -12px 22px rgba(0,0,0,.25);
+  transition:transform .12s, box-shadow .25s}
+#tapbtn:active{transform:translateY(3px) scale(.985)}
+#tapbtn .sheen{position:absolute;top:-25%;bottom:-25%;width:36%;inset-inline-start:-45%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.34),transparent);transform:skewX(-18deg);animation:sheen 5.5s ease-in-out infinite;pointer-events:none}
+@keyframes sheen{0%,62%{inset-inline-start:-45%}82%,100%{inset-inline-start:120%}}
+#tapbtn .amount{font-family:'Space Grotesk';direction:ltr;font-size:46px;font-weight:700;text-shadow:0 2px 10px rgba(0,0,0,.28);pointer-events:none}
+#tapbtn .ripple{position:absolute;inset:0;border-radius:50%;background:rgba(255,255,255,.45);transform:scale(0);pointer-events:none;animation:rip .55s ease-out forwards}
+@keyframes rip{to{transform:scale(1.7);opacity:0}}
+#tapbtn.tapped .amount{animation:coindrop .5s ease-in forwards}
+@keyframes coindrop{to{transform:translateY(16px);opacity:0}}
+#tapbtn .check{display:none;pointer-events:none}
+#tapbtn.done{background:var(--card);color:var(--growth);box-shadow:0 10px 26px -14px rgba(0,0,0,.25),inset 0 0 0 3px var(--growth)}
+#tapbtn.done .amount,#tapbtn.done .sheen{display:none}
+#tapbtn.done .check{display:block;animation:checkin .35s cubic-bezier(.34,1.56,.64,1)}
+@keyframes checkin{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+.taphint{font-size:13px;color:var(--ink-soft);min-height:18px}
+
+/* ============ CONFIRMATION ============ */
+#scr-confirm{align-items:center;text-align:center;justify-content:center;gap:14px}
+
+/* intermittent reward — confetti + bonus */
+.confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:40;display:none}
+.confetti.go{display:block}
+.confetti i{position:absolute;top:-12px;width:9px;height:9px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(720px) rotate(540deg);opacity:.2}}
+
+/* uncertainty — mystery coin that flips to reveal a variable bonus */
+.mystery{position:relative;width:118px;height:118px;margin:4px auto 26px;cursor:pointer;perspective:600px}
+.mystery .inner{position:relative;width:100%;height:100%;transition:transform .6s cubic-bezier(.34,1.3,.64,1);transform-style:preserve-3d}
+.mystery.flipped .inner{transform:rotateY(180deg)}
+.mystery .face{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;backface-visibility:hidden;
+  box-shadow:0 12px 28px -10px color-mix(in srgb,var(--accent) 60%,transparent),inset 0 3px 8px rgba(255,255,255,.4),inset 0 -8px 16px rgba(0,0,0,.22)}
+.mystery .front{background:radial-gradient(circle at 34% 28%, var(--accent-lite),var(--accent) 55%,var(--accent-deep));color:#fff;font-size:46px}
+.mystery .back{background:radial-gradient(circle at 34% 28%,#FCE9A0,var(--gold) 60%,#A67C22);color:#5a3d0a;transform:rotateY(180deg);flex-direction:column;gap:0}
+.mystery .back .bv{font-family:'Space Grotesk';font-size:30px;font-weight:700;direction:ltr;line-height:1}
+.mystery .back .bl{font-size:10px;font-weight:700;opacity:.75}
+.mystery .tapme{position:absolute;bottom:-24px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--ink-soft);white-space:nowrap;animation:bob 1.4s ease-in-out infinite}
+.mystery.flipped .tapme{display:none}
+.rewardnote{font-size:12.5px;color:var(--ink-soft);max-width:280px;line-height:1.45;margin-top:-14px}
+.rewardnote b{color:var(--accent-deep)}
+@keyframes bob{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(3px)}}
+
+/* novelty — daily rotating badge/fact */
+.novelty{background:var(--paper);border-radius:14px;padding:11px 15px;font-size:13px;color:var(--ink);
+  display:flex;align-items:center;gap:10px;max-width:290px;text-align:start}
+.novelty .ne{font-size:22px;flex-shrink:0}
+.novelty b{color:var(--accent-deep)}
+.bigcheck{width:100px;height:100px}
+.bigcheck circle{stroke:var(--growth);stroke-width:3;fill:none;stroke-dasharray:264;stroke-dashoffset:264}
+.bigcheck path{stroke:var(--growth);stroke-width:5;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60}
+.playing .bigcheck circle{animation:draw .55s .1s ease-out forwards}
+.playing .bigcheck path{animation:draw .35s .55s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.beat{opacity:0;transform:translateY(8px)}
+.playing .beat{animation:rise .5s ease-out forwards}
+.playing .b1{animation-delay:.05s}.playing .b2{animation-delay:.45s}.playing .b3{animation-delay:.9s}.playing .b4{animation-delay:1.3s}
+@keyframes rise{to{opacity:1;transform:none}}
+.confline{font-size:21px;font-weight:800}
+.confsub{font-size:14px;color:var(--ink-soft)}
+.deltacard{background:var(--paper);border-radius:16px;padding:16px 24px;font-size:15px}
+.deltacard b{color:var(--growth);font-size:19px}
+.rowbtns{display:flex;gap:10px;width:100%;margin-top:8px}
+.rowbtns button{flex:1;padding:14px;border-radius:14px;font-size:15px;font-weight:700;border:1.5px solid color-mix(in srgb,var(--ink) 22%,transparent)}
+.rowbtns .primary{background:var(--ink);color:var(--card);border-color:var(--ink)}
+
+/* ============ WEALTH BANK (ladder) ============ */
+.pos{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin:14px 2px 8px}
+.pos .coinpos{width:13px;height:13px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 30%,transparent)}
+.lrungs{display:flex;flex-direction:column-reverse;gap:12px;margin-top:6px}
+.lrung{border:1.5px solid color-mix(in srgb,var(--ink) 12%,transparent);border-radius:16px;padding:15px 17px;display:flex;justify-content:space-between;align-items:center}
+.lrung.here{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 8%,transparent)}
+.lrung .lval{font-size:23px;font-weight:700}
+.lrung .lage{font-size:12.5px;color:var(--ink-soft)}
+.lrung .dlt{font-size:12px;color:var(--growth);font-weight:700;text-align:left}
+
+/* ============ PORTFOLIO (minimalist) ============ */
+#scr-portfolio{align-items:center;text-align:center}
+.pfhero{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:10px}
+.pflabel{font-size:15px;color:var(--ink-soft);font-weight:600}
+.pfbig{font-family:'Space Grotesk';font-size:64px;font-weight:700;line-height:1;direction:ltr;letter-spacing:-.02em}
+.pfgain{margin-top:2px}
+.gainchip{display:inline-flex;gap:6px;align-items:center;font-size:15px;font-weight:800;color:var(--growth);background:color-mix(in srgb,var(--growth) 12%,transparent);border-radius:999px;padding:5px 14px}
+.coffeemod{background:var(--paper);border-radius:18px;padding:16px 18px;margin-top:auto;margin-bottom:8px;width:100%}
+.coffeemod .t{font-size:13.5px;font-weight:700;margin-bottom:10px;text-align:start}
+.cups{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-start}
+.cup{font-size:15px;line-height:1}
+
+/* ============ BREAK ============ */
+#scr-break{align-items:center;text-align:center;justify-content:center;background:var(--paper)}
+.lifetime{font-size:64px;font-weight:900;line-height:1}
+.lifetime-lbl{font-size:16px;font-weight:700;margin-top:4px}
+.breakcopy{font-size:15px;color:var(--ink-soft);line-height:1.7;max-width:270px;margin:20px 0 30px}
+.equalbtns{display:flex;gap:10px;width:100%}
+.equalbtns button{flex:1;padding:15px;border-radius:14px;font-size:15px;font-weight:700;border:1.5px solid var(--ink);background:var(--card)}
+
+@media (prefers-reduced-motion: reduce){*{animation-duration:.01ms !important;transition-duration:.01ms !important}}
+@media (max-width:460px){
+  .phone{width:100%;height:calc(100vh - 116px);border-radius:32px;border-width:6px}
+  .topbar{padding:10px 12px 6px}
+}
+</style>
+</head>
+<body data-skin="ibi">
+
+<div class="topbar">
+  <div class="lockup"><span class="cc">Cup of Coffee</span><span class="x">×</span><span class="ibi">IBI</span></div>
+  <div class="skinrow">מיתוג:
+    <button data-sk="ibi" class="on">IBI</button>
+    <button data-sk="agora">חום</button>
+  </div>
+</div>
+
+<div class="stage">
+<div class="phone" id="phone" data-chrome="off">
+  <div class="statusbar"><span>9:41</span><span class="num">100%</span></div>
+  <div class="notch"></div>
+
+  <!-- ============ ONBOARDING ============ -->
+  <section class="screen active" id="scr-onboard">
+    <div class="obtop">
+      <button id="obBack" aria-label="חזרה"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6 L15 12 L9 18"/></svg></button>
+      <div class="pbar"><i id="pbarFill"></i></div>
+    </div>
+
+    <!-- step 0: welcome -->
+    <div class="ostep on" id="os0" data-step="0">
+      <div class="bigcup">☕</div>
+      <h1>השקעה קטנה בשווי של<br>כוס קפה לאורך זמן —<br>מבטיחה לך את העתיד</h1>
+      <div class="obfoot"><button class="cta" data-next>יאללה, מתחילים</button></div>
+    </div>
+
+    <!-- step 1: age -->
+    <div class="ostep" id="os1" data-step="1">
+      <div class="top">
+        <div class="eyebrow">קצת עליך</div>
+        <h1>בן כמה אתה?</h1>
+        <p class="say">ככה נדע כמה זמן יש לכסף שלך לצמוח.</p>
+      </div>
+      <div class="agegrid" id="ages"></div>
+      <div class="obfoot"><button class="cta" id="ageCta" disabled>המשך</button></div>
+    </div>
+
+    <!-- step 2: dream -->
+    <div class="ostep" id="os2" data-step="2">
+      <div class="top">
+        <div class="eyebrow">החלום שלך מתחיל כאן</div>
+        <h1>מה החלום שלך?</h1>
+      </div>
+      <div class="goalcards" id="goals">
+        <button class="goalcard" data-goal="דירה"><span class="emo">🏠</span><span class="gt">דירה משלי</span></button>
+        <button class="goalcard" data-goal="חופשה"><span class="emo">✈️</span><span class="gt">חופשה בחו"ל</span></button>
+        <button class="goalcard" data-goal="רכב"><span class="emo">🚗</span><span class="gt">רכב חדש</span></button>
+      </div>
+      <div class="obfoot"><button class="cta" id="goalCta" disabled>המשך</button></div>
+    </div>
+
+    <!-- step 3: guess -->
+    <div class="ostep" id="os3" data-step="3">
+      <div class="eyebrow">רגע של דמיון</div>
+      <h1>כמה נראה לך תרוויח?</h1>
+      <p class="say">כל בוקר בדרך לעבודה אתה קונה כוס קפה. אם תשקיע כל יום את אותו הסכום עד גיל 30 — כמה כסף נראה לך יצטבר?</p>
+      <div class="guesswrap">
+        <div class="guessbig num" id="guessBig">₪8,000</div>
+        <div class="guesslbl">נחש בגלילה ↓</div>
+        <input type="range" min="2000" max="50000" value="8000" step="500" class="slider" id="guessSlider">
+        <div class="ticks"><span>₪2,000</span><span>₪50,000</span></div>
+      </div>
+      <div class="obfoot"><button class="cta" data-next>זה הניחוש שלי</button></div>
+    </div>
+
+    <!-- step 4: reveal (the hook) -->
+    <div class="ostep" id="os4" data-step="4">
+      <div class="revealkick">בגיל 30 הכוסות קפה<br>שהשקעת יהיו שוות:</div>
+      <div class="revealbig num" id="revealBig">₪77,905</div>
+      <div class="revealvs" id="revealVs">ניחשת <b class="num" id="revealGuess">₪8,000</b> · פספסת בגדול 😯</div>
+      <div class="obfoot" style="width:100%"><button class="cta" data-next>וואו, אני רוצה את זה</button></div>
+    </div>
+
+    <!-- step 5: amount -->
+    <div class="ostep" id="os5" data-step="5">
+      <div class="top">
+        <div class="eyebrow">הקצב שלך</div>
+        <h1>כמה ביום?</h1>
+      </div>
+      <div class="amtopts" id="amtopts">
+        <button class="amtopt" data-a="5"><span class="emo">🥤</span><span><span class="av">₪5</span><br><span class="an">פחית שתייה</span></span></button>
+        <button class="amtopt on" data-a="14"><span class="emo">☕</span><span><span class="av">₪14</span><br><span class="an">כוס קפה</span></span></button>
+        <button class="amtopt" data-a="25"><span class="emo">🥪</span><span><span class="av">₪25</span><br><span class="an">סנדוויץ'</span></span></button>
+      </div>
+      <div class="obfoot"><button class="cta" id="startCta">בוא נתחיל לבנות</button></div>
+    </div>
+  </section>
+
+  <!-- ============ HOME ============ -->
+  <section class="screen" id="scr-home">
+    <div class="hstreak">
+      <span class="lbl">רצף <span class="num" id="streakN">127</span> ימים</span>
+      <div class="dots" id="weekdots"></div>
+    </div>
+    <div class="ambient">
+      <div class="hv num" id="ambVal">₪77,905</div>
+      <div class="line">בגיל <span class="num" id="ambAge">30</span> · בקצב הזה</div>
+    </div>
+    <div class="presets" id="presets">
+      <button class="chip num" data-a="5">₪5</button>
+      <button class="chip num on" data-a="14">₪14</button>
+      <button class="chip num" data-a="25">₪25</button>
+    </div>
+    <div class="tapwrap" id="tapwrap">
+      <button id="tapbtn" aria-label="השקעת היום">
+        <span class="sheen"></span>
+        <span class="amount" id="tapAmt">₪14</span>
+        <svg class="check" width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><path d="M16 34 l12 12 l22 -26" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    <div class="taphint" id="tapHint">כוס הקפה של היום ☕</div>
+  </section>
+
+  <!-- ============ CONFIRMATION ============ -->
+  <section class="screen" id="scr-confirm">
+    <div class="confetti" id="confetti"></div>
+    <svg class="bigcheck beat b1" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="42"/><path d="M30 50 l13 13 l24 -28"/></svg>
+    <div class="confline beat b2">כוס הקפה של היום הושקעה ☕</div>
+    <div class="confsub beat b3">רצף <b class="num" id="cStreak">128</b> ימים · <b class="num" id="cLife">204</b> ימי השקעה בסך הכול</div>
+
+    <!-- reward: tap the coin to reveal a gift for keeping your streak -->
+    <div class="mystery beat b4" id="mystery">
+      <div class="inner">
+        <div class="face front">🎁</div>
+        <div class="face back"><span class="bv num" id="mysteryVal">+₪0.40</span><span class="bl" id="mysteryLbl">מתנה</span></div>
+      </div>
+      <div class="tapme">הקש לפתיחה 👆</div>
+    </div>
+    <div class="rewardnote beat b4" id="rewardNote">מתנה יומית קטנה על ההתמדה שלך</div>
+
+    <!-- novelty: rotating daily fact/badge -->
+    <div class="novelty beat b4" id="novelty"><span class="ne">🌱</span><span id="noveltyTxt">הכסף שלך גדל גם בזמן שאתה ישן.</span></div>
+
+    <div class="rowbtns beat b4">
+      <button class="primary" data-go2="ladder">בנק העושר שלי</button>
+      <button data-go2="home">סגור</button>
+    </div>
+  </section>
+
+  <!-- ============ WEALTH BANK ============ -->
+  <section class="screen" id="scr-ladder">
+    <div class="kicker">בנק העושר שלי</div>
+    <div class="pos"><span class="coinpos"></span> אתה כאן · <span class="num" id="posVal">₪3,056</span></div>
+    <div class="lrungs" id="ladderRungs"></div>
+  </section>
+
+  <!-- ============ PORTFOLIO ============ -->
+  <section class="screen" id="scr-portfolio">
+    <div class="pfhero">
+      <div class="pflabel">כבר חסכת לעצמך</div>
+      <div class="pfbig num" id="pVal">₪3,056</div>
+      <div class="pfgain"><span class="gainchip num" id="pGain">+₪214 (+7.5%)</span></div>
+    </div>
+    <div class="coffeemod">
+      <div class="t"><span class="num">18</span> כוסות שהושקעו החודש</div>
+      <div class="cups" id="cups"></div>
+    </div>
+  </section>
+
+  <!-- ============ BREAK ============ -->
+  <section class="screen" id="scr-break">
+    <div class="lifetime num" id="bLife">203</div>
+    <div class="lifetime-lbl">ימי השקעה</div>
+    <div class="breakcopy">החיים קרו — זה בסדר.<br>הימים והכסף לא הולכים לשום מקום.</div>
+    <div class="equalbtns">
+      <button data-go2="home">להשקיע עכשיו</button>
+      <button data-go2="home">מחר</button>
+    </div>
+  </section>
+
+  <!-- tab bar -->
+  <nav class="tabbar" aria-label="ניווט">
+    <button data-tab="home" class="on"><svg viewBox="0 0 24 24"><path d="M4 11 L12 4 L20 11 V20 H4 Z"/></svg>בית</button>
+    <button data-tab="ladder"><svg viewBox="0 0 24 24"><path d="M8 3 V21 M16 3 V21 M8 7 H16 M8 12 H16 M8 17 H16"/></svg>בנק העושר</button>
+    <button data-tab="portfolio"><svg viewBox="0 0 24 24"><path d="M4 19 L9 13 L13 16 L20 7"/><path d="M4 21 H20"/></svg>התיק</button>
+  </nav>
+</div>
+</div>
+
+<script>
+const S={amount:14,age:20,goal:"דירה",guess:8000,streak:127,lifetime:203,doneToday:false,cost:2842,gain:214,afterTax:false,ostep:0,hasBonus:false,bonus:0};
+const RATE=0.10; // fixed 10%, hidden from UI
+const MILESTONES=[{age:30},{age:40},{age:50},{age:60}];
+const GOAL_AGE={"דירה":30,"חופשה":40,"רכב":30};
+const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
+
+function fv(daily,years,r){if(years<=0)return 0;const m=daily*365/12,i=r/12,n=Math.round(years*12);return m*((Math.pow(1+i,n)-1)/i);}
+function fmt(v){if(v>=1e6)return "₪"+(v/1e6).toFixed(2)+"M";return "₪"+Math.round(v).toLocaleString("he-IL");}
+function goalAge(){return GOAL_AGE[S.goal]||30;}
+
+/* ---------- onboarding ---------- */
+const STEPS=6;
+function setStep(n){
+  n=Math.max(0,Math.min(STEPS-1,n));
+  const cur=$('.ostep.on'),next=$('.ostep[data-step="'+n+'"]');
+  if(cur===next){S.ostep=n;return;}
+  if(cur){cur.classList.remove("on");cur.classList.add("left");setTimeout(()=>cur.classList.remove("left"),340);}
+  next.classList.add("on");S.ostep=n;
+  $("#pbarFill").style.width=((n+1)/STEPS*100)+"%";
+  $("#obBack").classList.toggle("show",n>0);
+  if(n===4)renderReveal();
+}
+$("#obBack").onclick=()=>setStep(S.ostep-1);
+$$("[data-next]").forEach(b=>b.onclick=()=>setStep(S.ostep+1));
+
+$("#guessSlider").oninput=e=>{S.guess=+e.target.value;$("#guessBig").textContent=fmt(S.guess);};
+
+function renderReveal(){
+  $("#revealBig").textContent="₪77,905";
+  const miss=(77905/Math.max(S.guess,1));
+  const missStr=miss>=10?Math.round(miss):miss.toFixed(1);
+  $("#revealVs").innerHTML='ניחשת <b class="num">'+fmt(S.guess)+'</b> · פי <b class="num">'+missStr+'</b> פחות מהאמת 😯';
+}
+
+function renderAges(){
+  const w=$("#ages");w.innerHTML="";
+  [18,20,22,24,26,28].forEach(a=>{
+    const b=document.createElement("button");
+    b.className="num"+(a===S.age?" on":"");b.textContent=a;
+    b.onclick=()=>{S.age=a;renderAges();$("#ageCta").disabled=false;};
+    w.appendChild(b);
+  });
+}
+$("#ageCta").onclick=()=>setStep(2);
+$$("#goals .goalcard").forEach(c=>c.onclick=()=>{$$("#goals .goalcard").forEach(x=>x.classList.remove("on"));c.classList.add("on");S.goal=c.dataset.goal;$("#goalCta").disabled=false;});
+$("#goalCta").onclick=()=>setStep(3);
+$$("#amtopts .amtopt").forEach(o=>o.onclick=()=>{$$("#amtopts .amtopt").forEach(x=>x.classList.remove("on"));o.classList.add("on");S.amount=+o.dataset.a;});
+$("#startCta").onclick=()=>{syncHome();go("home");};
+
+/* ---------- home ---------- */
+function syncHome(){
+  $("#streakN").textContent=S.streak;
+  const ga=goalAge();
+  $("#ambAge").textContent=ga;
+  $("#ambVal").textContent=fmt(fv(S.amount,ga-S.age,RATE));
+  $("#tapAmt").textContent="₪"+S.amount;
+  $$("#presets .chip").forEach(c=>c.classList.toggle("on",+c.dataset.a===S.amount));
+  const dots=$("#weekdots");dots.innerHTML="";
+  ["done","done","rest","done","done","done",S.doneToday?"done":"today"].forEach(st=>{const d=document.createElement("span");d.className="dot "+st;dots.appendChild(d);});
+  $("#tapbtn").classList.toggle("done",S.doneToday);
+  $("#tapwrap").classList.toggle("done",S.doneToday);
+  $("#tapHint").textContent=S.doneToday?"נעשה להיום ✓ נתראה מחר":"כוס הקפה של היום ☕";
+}
+$$("#presets .chip").forEach(b=>b.onclick=()=>{S.amount=+b.dataset.a;syncHome();syncLadder();});
+
+function doTap(){
+  if(S.doneToday){go("confirm",false);return;}
+  const t=$("#tapbtn");
+  const r=document.createElement("span");r.className="ripple";t.appendChild(r);
+  t.classList.add("tapped");
+  if(navigator.vibrate)navigator.vibrate(18);
+  setTimeout(()=>{
+    S.doneToday=true;S.streak++;S.lifetime++;S.cost+=S.amount;S.gain+=0.4;
+    t.classList.remove("tapped");r.remove();
+    syncHome();syncPortfolio();syncBreak();go("confirm");
+  },620);
+}
+$("#tapbtn").onclick=doTap;
+
+/* ---------- wealth bank ---------- */
+function syncLadder(){
+  $("#posVal").textContent=fmt(S.cost+S.gain);
+  const w=$("#ladderRungs");w.innerHTML="";
+  MILESTONES.forEach(ms=>{if(ms.age<=S.age)return;
+    const v=fv(S.amount,ms.age-S.age,RATE);
+    const dv=7*S.amount*Math.pow(1+RATE/12,(ms.age-S.age)*12);
+    const el=document.createElement("div");el.className="lrung";
+    el.innerHTML='<span><span class="lval num">'+fmt(v)+'</span><br><span class="lage">גיל '+ms.age+'</span></span><span class="dlt"><span class="num">+'+fmt(dv)+'</span><br>השבוע</span>';
+    w.appendChild(el);
+  });
+}
+
+/* ---------- portfolio ---------- */
+function syncPortfolio(){
+  const val=S.cost+S.gain,pct=(S.gain/S.cost*100).toFixed(1);
+  $("#pVal").textContent=fmt(val);
+  $("#pGain").textContent="+"+fmt(S.gain)+" (+"+pct+"%)";
+  const cups=$("#cups");cups.innerHTML="";for(let i=0;i<18;i++){const c=document.createElement("span");c.className="cup";c.textContent="☕";cups.appendChild(c);}
+}
+
+/* ---------- break ---------- */
+function syncBreak(){$("#bLife").textContent=S.lifetime;}
+
+/* ---------- navigation ---------- */
+const CHROME_ON=["home","ladder","portfolio"];
+function go(name,recalc){
+  const cur=$(".screen.active"),next=$("#scr-"+name);
+  if(cur&&cur!==next){cur.classList.remove("active");cur.classList.add("leaving");setTimeout(()=>cur.classList.remove("leaving"),320);}
+  $("#phone").dataset.chrome=CHROME_ON.includes(name)?"on":"off";
+  $$(".tabbar button").forEach(b=>b.classList.toggle("on",b.dataset.tab===name));
+  if(name==="confirm"){
+    next.classList.remove("playing");void next.offsetWidth;next.classList.add("playing");
+    if(recalc!==false){
+      $("#cStreak").textContent=S.streak;$("#cLife").textContent=S.lifetime;
+      renderReward();
+    }
+  }
+  next.classList.add("active");next.scrollTop=0;
+}
+
+/* === the six learning mechanisms, wired into the reward moment ===
+   base daily gain is deterministic (fixed-ratio conditioning). On a
+   variable subset of taps a surprise bonus is added (intermittent reward)
+   whose size is drawn at random (uncertainty) and revealed only after the
+   user flips the mystery coin. When the realised reward exceeds the expected
+   base, that gap is the positive prediction error the design leans on. */
+const NOVELTY=[
+  ["🌱","הכסף שלך גדל גם בזמן שאתה ישן."],
+  ["📈","היום השוק עלה — הכוסות שלך שוות יותר."],
+  ["🔥","עוד 3 ימים ותשבור שיא אישי של רצף!"],
+  ["🎯","70% מהמשתמשים לא הגיעו לרצף שלך. כל הכבוד."],
+  ["⭐","פתחת תג חדש: 'שתיין קפה מתמיד'."],
+  ["💡","אם תמשיך ככה, בגיל 40 יהיו לך פי 3 מהיום."],
+  ["🏆","היום הכנסת יותר מ-9 מכל 10 משתמשים חדשים."]
+];
+function renderReward(){
+  // a fixed ₪30 gift lands on some days as a reward for keeping the streak
+  S.hasBonus=Math.random()<0.34;
+  S.bonus=S.hasBonus?30:0;
+  const m=$("#mystery");m.classList.remove("flipped");
+  if(S.hasBonus){
+    $("#mysteryVal").textContent="+₪30";
+    $("#mysteryLbl").textContent="מתנת רצף! 🎉";
+    $("#rewardNote").innerHTML='כל הכבוד על <b>'+S.streak+' ימי רצף</b> — הנה מתנה קטנה מאיתנו 🎁';
+  }else{
+    $("#mysteryVal").textContent="☕";
+    $("#mysteryLbl").textContent="נסה שוב מחר";
+    $("#rewardNote").textContent="מתנות רצף מגיעות מדי פעם — תמשיך לשמור על הרצף";
+  }
+  // novelty: rotate the fact each day by streak index
+  const nv=NOVELTY[S.streak%NOVELTY.length];
+  $("#novelty .ne").textContent=nv[0];
+  $("#noveltyTxt").textContent=nv[1];
+}
+// flip the mystery coin (uncertainty resolved → prediction error felt on a bonus)
+$("#mystery").onclick=()=>{
+  const m=$("#mystery");
+  if(m.classList.contains("flipped"))return;
+  m.classList.add("flipped");
+  if(navigator.vibrate)navigator.vibrate(S.hasBonus?[15,35,55]:12);
+  if(S.hasBonus){burstConfetti();S.gain+=S.bonus;syncPortfolio();syncLadder();}
+};
+function burstConfetti(){
+  const box=$("#confetti");box.innerHTML="";box.classList.add("go");
+  const cols=["#E8703A","#C9A24B","#0E7C5B","#1A56DB","#F2A379"];
+  for(let i=0;i<34;i++){const c=document.createElement("i");c.style.left=Math.random()*100+"%";c.style.background=cols[i%cols.length];c.style.animationDuration=(1.1+Math.random()*1.1)+"s";c.style.animationDelay=(Math.random()*.25)+"s";box.appendChild(c);}
+  setTimeout(()=>{box.classList.remove("go");box.innerHTML="";},2200);
+}
+$$("[data-go2]").forEach(b=>b.onclick=()=>go(b.dataset.go2));
+$$(".tabbar button").forEach(b=>b.onclick=()=>go(b.dataset.tab));
+
+/* skin */
+$$(".skinrow button").forEach(b=>b.onclick=()=>{document.body.dataset.skin=b.dataset.sk;$$(".skinrow button").forEach(x=>x.classList.toggle("on",x===b));});
+
+/* init */
+renderAges();syncHome();syncLadder();syncPortfolio();syncBreak();
+$("#pbarFill").style.width="16%";
+</script>
+</body>
+</html>
